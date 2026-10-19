@@ -1,23 +1,33 @@
 {
   "expo": {
-    "name": "movie_stuff_app_fe",
-    "slug": "movie_stuff_app_fe",
-    "version": "1.0.0",
+    "name": "Movie Stuff",
+    "slug": "moviestuff",
+    "version": "5.1.0",
+    "scheme": "moviestuff",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "moviestuffappfe",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "supportsTablet": true,
+      "bundleIdentifier": "com.movie.stuff",
+      "buildNumber": "14",
+      "entitlements": {
+        "aps-environment": "production"
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#ffffff"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.moviestuff.moviestuff",
+      "versionCode": 5
     },
     "web": {
       "output": "static",
@@ -32,11 +42,20 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-image",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3e9dc1ff-500e-4e59-81e7-88ad8d97d4e7"
+      }
+    },
+    "owner": "frederick123"
   }
 }

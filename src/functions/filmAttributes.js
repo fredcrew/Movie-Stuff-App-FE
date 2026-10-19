@@ -1,0 +1,16 @@
+export const filmAttributes = {
+  FeelGood: "Feel Good",
+  ThoughtProvoking: "Thought Provoking",
+  Powerful: "Powerful",
+  Moving: "Moving",
+  Ridiculous: "Ridiculous",
+  Quirky: "Quirky",
+  Bizarre: "Bizarre",
+  Suspenseful: "Suspenseful",
+  Dark: "Dark",
+  Intimate: "Intimate",
+  Exciting: "Exciting",
+  Cinematic: "Cinematic",
+  Stylish: "Stylish",
+  Epic: "Epic",
+};

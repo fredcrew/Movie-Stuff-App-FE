@@ -1,0 +1,296 @@
+import { backendURL } from "../constants/backendURL";
+
+const apiKey = "bacf2fc34ab8b71db7949942e4b1d87f";
+const baseURL = "https://api.themoviedb.org/3";
+
+const img_url = "https://image.tmdb.org/t/p/w300";
+const trendingMoviesLink = `https://api.themoviedb.org/3/trending/movie/week?api_key=${apiKey}`;
+
+let cachedData = null;
+let cacheTimestamp = null;
+const cacheDuration = 60 * 30 * 1000;
+
+export async function fetchBackgroundImage() {
+  const now = Date.now();
+  if (cachedData && cacheTimestamp && now - cacheTimestamp < cacheDuration) {
+    return cachedData;
+  }
+
+  try {
+    const response = await fetch(trendingMoviesLink);
+    const moviesResponse = await response.json();
+    const randomNumberMovies = Math.floor(
+      Math.random() * moviesResponse.results.length,
+    );
+    const movieId = moviesResponse.results[randomNumberMovies].id;
+
+    const apiUrl = `https://api.themoviedb.org/3/movie/${movieId}/images?api_key=${apiKey}`;
+
+    const imagesResponse = await (await fetch(apiUrl)).json();
+    const filteredImages = imagesResponse.backdrops.filter(
+      (movie) => movie.width > 2000,
+    );
+
+    const randomNumberImages = Math.floor(
+      Math.random() * filteredImages.length,
+    );
+
+    const movieImagePath = `https://image.tmdb.org/t/p/w1280${filteredImages[randomNumberImages].file_path}`;
+
+    const apiLink = `https://api.themoviedb.org/3/movie/${movieId}?api_key=${apiKey}`;
+    const response2 = await fetch(apiLink);
+    const movieData = await response2.json();
+
+    if (!movieData) {
+      throw new Error("Movie data not found");
+    }
+
+    const posterPath = `https://image.tmdb.org/t/p/w1280${movieData.poster_path}`;
+    const rating = Math.round(movieData.vote_average * 10);
+
+    const data = {
+      title: movieData.title,
+      overview: movieData.overview,
+      rating: rating,
+      posterPath: posterPath,
+      id: movieData.id,
+      width: filteredImages[randomNumberImages].width,
+      height: filteredImages[randomNumberImages].height,
+    };
+
+    cachedData = {
+      movieId,
+      movieImagePath,
+      data,
+    };
+    cacheTimestamp = now;
+
+    return cachedData;
+  } catch (error) {
+    throw new Error("Internal server error");
+  }
+}
+
+const cache = {};
+
+async function fetchFromTMDb(endpoint) {
+  const cacheKey = `${endpoint}`;
+  const now = Date.now();
+
+  if (cache[cacheKey] && now - cache[cacheKey].timestamp < cacheDuration) {
+    return cache[cacheKey].data;
+  }
+
+  try {
+    const response = await fetch(`${baseURL}${endpoint}?api_key=${apiKey}`);
+    const data = await response.json();
+    const results = data.results || [];
+
+    cache[cacheKey] = {
+      data: results,
+      timestamp: now,
+    };
+
+    return results;
+  } catch (error) {
+    return [];
+  }
+}
+
+export async function getTrendingMovies() {
+  return await fetchFromTMDb("/trending/movie/week");
+}
+
+export async function getTrendingShows() {
+  return await fetchFromTMDb("/trending/tv/week");
+}
+
+export async function getNowPlaying() {
+  return await fetchFromTMDb("/movie/now_playing");
+}
+
+export async function getUpcoming() {
+  return await fetchFromTMDb("/movie/upcoming");
+}
+
+export async function getVideoTrailer(mediaId, mediaType) {
+  const videoURL = `https://api.themoviedb.org/3/${mediaType}/`;
+
+  try {
+    const response = await fetch(
+      `${videoURL + mediaId}/videos?api_key=${apiKey}`,
+    );
+    const data = await response.json();
+
+    const trailers = data.results.filter((obj) => /trailer/i.test(obj.name));
+    const key = trailers[0].key;
+    return key;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function getFilmData(mediaId, mediaType) {
+  try {
+    if (!mediaType) {
+      return;
+    }
+    const filmAPI = await (
+      await fetch(
+        `https://api.themoviedb.org/3/${mediaType}/${mediaId}?api_key=${apiKey}`,
+      )
+    ).json();
+
+    const poster = img_url + filmAPI.poster_path;
+    const rating = Math.round(filmAPI.vote_average * 10);
+    const runtime = filmAPI.runtime
+      ? `${Math.floor(filmAPI.runtime / 60)} hr ${Math.round(
+          filmAPI.runtime % 60,
+        )} mins`
+      : "N/A";
+
+    const filteredSeasons =
+      filmAPI.seasons &&
+      filmAPI.seasons.filter((season) => {
+        const hasAirDate = season.air_date;
+        const seasonNamePattern = /^Season \d+$/;
+        const isValidName = seasonNamePattern.test(season.name);
+
+        return hasAirDate && isValidName;
+      });
+    const noSeasons = filmAPI.seasons ? filteredSeasons.length : 0;
+
+    const data = {
+      title: filmAPI.title ? filmAPI.title : filmAPI.name,
+      overview: filmAPI.overview,
+      tagLine: filmAPI.tagline,
+      rating: rating,
+      poster: poster,
+      id: filmAPI.id,
+      releaseDate: filmAPI.release_date,
+      runtime: runtime,
+      runtimeMins: filmAPI.runtime || 0,
+      genres: filmAPI.genres,
+      budget: filmAPI.budget,
+      revenue: filmAPI.revenue,
+      orginalLanguage: filmAPI.original_language,
+      productionCompanies: filmAPI.production_companies,
+      firstAirDate: filmAPI.first_air_date,
+      lastAirDate: filmAPI.last_air_date,
+      noSeasons,
+      noEpisodes: filmAPI.number_of_episodes,
+      seasons: filmAPI.seasons || null,
+    };
+
+    return data;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function getCreditsData(mediaId, mediaType) {
+  const creditsURL = `https://api.themoviedb.org/3/${mediaType}/${mediaId}/credits`;
+
+  try {
+    const response = await fetch(`${creditsURL}?api_key=${apiKey}`);
+    const data = await response.json();
+
+    const uniqueCrewMembers = new Map();
+
+    data.crew.forEach((crew) => {
+      if (!uniqueCrewMembers.has(crew.id)) {
+        uniqueCrewMembers.set(crew.id, {
+          name: crew.name,
+          profilePath: crew.profile_path ? img_url + crew.profile_path : null,
+          id: crew.id,
+        });
+      }
+    });
+
+    const filteredCrewList = Array.from(uniqueCrewMembers.values())
+      .filter((crew) => crew.profilePath)
+      .slice(0, 12);
+
+    const castMembers = data.cast
+      .map((member) => ({
+        name: member.name,
+        character: member.character,
+        profilePath: member.profile_path ? img_url + member.profile_path : null,
+        id: member.id,
+      }))
+      .filter((member) => member.profilePath)
+      .slice(0, 12);
+
+    const results = {
+      crewList: filteredCrewList,
+      castList: castMembers,
+    };
+
+    return results;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function getVideoTrailers(mediaId, mediaType) {
+  try {
+    const response = await fetch(
+      `https://api.themoviedb.org/3/${mediaType}/${mediaId}/videos?api_key=${apiKey}`,
+    );
+    const data = await response.json();
+
+    if (response.ok) {
+      return data.results;
+    }
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function getMovieImages(mediaId, mediaType) {
+  try {
+    const response = await fetch(
+      `https://api.themoviedb.org/3/${mediaType}/${mediaId}/images?api_key=${apiKey}`,
+    );
+    const data = await response.json();
+
+    return data;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function getFilmBackdrop(mediaId, mediaType) {
+  try {
+    if (!mediaType || !mediaId) {
+      return "no id or type";
+    }
+
+    const backdropAPI = await (
+      await fetch(
+        `https://api.themoviedb.org/3/${mediaType}/${mediaId}/images?api_key=${apiKey}`,
+      )
+    ).json();
+
+    const backdrop = backdropAPI.logos[0];
+    return {
+      backdrop: "https://image.tmdb.org/t/p/w780" + backdrop.file_path,
+      height: backdrop.height,
+      banwidth: backdrop.width,
+    };
+  } catch (error) {
+    return "error";
+  }
+}
+
+export async function getPublicReviews(mediaId) {
+  try {
+    const response = await (
+      await fetch(`${backendURL}/api/getPublicReviews?mediaId=${mediaId}`)
+    ).json();
+
+    return response;
+  } catch (error) {
+    return "error";
+  }
+}
