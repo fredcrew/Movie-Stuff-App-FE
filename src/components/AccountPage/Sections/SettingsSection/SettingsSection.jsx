@@ -414,6 +414,7 @@ import { useState } from "react";
 import {
   Alert,
   Linking,
+  Modal,
   ScrollView,
   Text,
   TextInput,
@@ -459,6 +460,7 @@ export default function SettingsPage() {
       }
 
       const imageUri = result.assets[0].uri;
+
       const fileName = imageUri.split("/").pop();
       const token = await SecureStore.getItemAsync("token");
 
@@ -472,6 +474,7 @@ export default function SettingsPage() {
       });
       
       const { uploadUrl, storagePath } = await res.json();
+
       const resp = await fetch(imageUri);
       const blob = await resp.blob();
       
@@ -481,6 +484,13 @@ export default function SettingsPage() {
         body: blob,
       });
 
+      if (!uploadResp.ok) {
+        const errorText = await uploadResp.text();
+        console.log("Firebase Upload Error:", uploadResp.status, errorText);
+        Alert.alert("Upload Failed", `Firebase rejected the file (Status ${uploadResp.status}). Check terminal.`);
+        return; // Stops the code from saving a broken filename to MongoDB
+      }
+
       await fetch(
         `${backendURL}/api/manageUserImages?UserName=${user.userName}`,
         {
@@ -489,6 +499,13 @@ export default function SettingsPage() {
           body: JSON.stringify({ ProfilePicture: storagePath }),
         }
       );
+
+      if (setUser) {
+        setUser(prevUser => ({
+          ...prevUser,
+          ProfilePicture: imageUri 
+        }));
+      }
 
       Alert.alert("Success", "Profile picture uploaded!");
     } catch (err) {
@@ -783,7 +800,16 @@ export default function SettingsPage() {
       </View>
 
       {/* Deletion Modal */}
-      {confirmPassword && (
+      {/* Deletion Modal */}
+      <Modal
+        visible={confirmPassword}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {
+          setConfirmPassword(false);
+          setPassword("");
+        }}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Confirm Deletion</Text>
@@ -800,16 +826,25 @@ export default function SettingsPage() {
               This action is permanent and all your data will be unrecoverable.
             </Text>
             <View style={styles.buttonGroup}>
-              <TouchableOpacity style={styles.cancelButton} onPress={() => { setConfirmPassword(false); setPassword(""); }}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => {
+                  setConfirmPassword(false);
+                  setPassword("");
+                }}
+              >
                 <Text style={styles.buttonText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.confirmDeleteButton} onPress={deleteAccount}>
+              <TouchableOpacity
+                style={styles.confirmDeleteButton}
+                onPress={deleteAccount}
+              >
                 <Text style={styles.buttonText}>Delete</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
-      )}
+      </Modal>
     </ScrollView>
   );
 }

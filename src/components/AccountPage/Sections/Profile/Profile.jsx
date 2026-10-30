@@ -323,13 +323,13 @@ function Profile({ friendData, changeSection, isCurrentUser = true, changeToStat
             Profile will appear when a first review has been completed
           </Text>
           <TouchableOpacity
-            style={styles.noProfileSettingsButton}
-            onPress={() => {
-              navigation.navigate("settings");
+          style={styles.noProfileSettingsButton}
+          onPress={() => {
+            router.push("/settings");
             }}
-          >
-            <Text style={styles.noProfileSettingsButtonText}>Settings</Text>
-          </TouchableOpacity>
+            >
+              <Text style={styles.noProfileSettingsButtonText}>Settings</Text>
+              </TouchableOpacity>
         </View>
       )}
 

@@ -132,7 +132,7 @@ export default function Detail() {
                 ]}
               />
               <LinearGradient
-                colors={["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 1)"]}
+                colors={["rgba(20, 40, 40, 0)", "rgba(20, 40, 40, 1)"]}
                 style={styles.gradient}
                 start={{ x: 0.5, y: 0 }}
                 end={{ x: 0.5, y: 1 }}

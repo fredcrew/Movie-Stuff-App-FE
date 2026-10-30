@@ -2,15 +2,15 @@
   "expo": {
     "name": "Movie Stuff",
     "slug": "moviestuff",
-    "version": "5.1.0",
+    "version": "5.3.0",
     "scheme": "moviestuff",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/appIcon2.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.movie.stuff",
-      "buildNumber": "14",
+      "buildNumber": "16",
       "entitlements": {
         "aps-environment": "production"
       },

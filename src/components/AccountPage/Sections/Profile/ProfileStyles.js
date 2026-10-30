@@ -23,6 +23,8 @@ export const styles = StyleSheet.create({
     height: 50,
     justifyContent: "space-around",
     top: -10,
+    zIndex: 10,       // Adds stacking order for iOS
+    elevation: 10,    // Adds stacking order for Android
   },
   settings: {
     color: "darkgrey",
